@@ -133,10 +133,15 @@ def ticket_detail(ticket_id):
         "SELECT * FROM replies WHERE ticket_id = ? ORDER BY created_at, id",
         (ticket_id,),
     )
+    history = query_all(
+        "SELECT * FROM activity WHERE ticket_id = ? ORDER BY created_at DESC, id DESC",
+        (ticket_id,),
+    )
     return render_template(
         "ticket_detail.html",
         ticket=ticket,
         replies=replies,
+        history=history,
         agents=list_agents(),
         status_labels=STATUS_LABELS,
         overdue=is_overdue(ticket),
