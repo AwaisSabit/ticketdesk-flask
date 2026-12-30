@@ -27,3 +27,14 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:.55rem .
 .reply{border-left:4px solid var(--teal);padding:.4rem .9rem;margin:.8rem 0;background:#fbfaf7}
 .reply.internal{border-left-color:var(--amber);background:#fffaf0}
 .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.6rem;align-items:end}
+.table-wrap{overflow-x:auto}
+h1{margin:.2rem 0 1rem}h2{margin:1rem 0 .5rem}
+:focus-visible{outline:3px solid #7fc4bd;outline-offset:2px}
+@media (max-width:720px){
+  .container{padding:1rem .7rem 2.5rem}
+  .topbar{gap:.6rem;padding:.7rem .9rem}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  th,td{padding:.45rem .35rem;font-size:.93rem}
+  .btn{padding:.5rem .8rem}
+}
+@media (max-width:420px){.stats{grid-template-columns:1fr}}
