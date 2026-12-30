@@ -2,9 +2,11 @@ import functools
 
 from flask import Blueprint, jsonify, request, session
 
-from .db import TICKET_SELECT, list_agents, list_categories, query_all
+from .db import (TICKET_SELECT, get_ticket, list_agents, list_categories,
+                 query_all)
 from .domain import dashboard_stats, ticket_to_dict
-from .tickets_views import filter_tickets
+from .security import current_user
+from .tickets_views import filter_tickets, insert_ticket
 
 bp = Blueprint("api", __name__, url_prefix="/api")
 
@@ -56,4 +58,34 @@ def api_agents():
         for a in list_agents()
     ]
     return jsonify({"agents": agents})
+@bp.route("/tickets", methods=["POST"])
+@api_login_required
+def api_create_ticket():
+    data = request.get_json(silent=True) or {}
+    ticket_id, errors = insert_ticket(data, current_user()["display_name"])
+    if errors:
+        return jsonify({"errors": errors}), 400
+    return jsonify(ticket_to_dict(get_ticket(ticket_id))), 201
+
+
+@bp.route("/tickets/<int:ticket_id>")
+@api_login_required
+def api_ticket_detail(ticket_id):
+    ticket = get_ticket(ticket_id)
+    if ticket is None:
+        return jsonify({"error": "Ticket not found."}), 404
+    result = ticket_to_dict(ticket)
+    result["replies"] = [
+        dict(r) for r in query_all(
+            "SELECT id, author_name, body, is_internal, created_at FROM replies"
+            " WHERE ticket_id = ? ORDER BY created_at, id", (ticket_id,))
+    ]
+    for reply in result["replies"]:
+        reply["is_internal"] = bool(reply["is_internal"])
+    result["activity"] = [
+        dict(h) for h in query_all(
+            "SELECT actor_name, action, detail, created_at FROM activity"
+            " WHERE ticket_id = ? ORDER BY created_at DESC, id DESC", (ticket_id,))
+    ]
+    return jsonify(result)
 # MORE_API
