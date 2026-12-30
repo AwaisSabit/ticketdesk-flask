@@ -6,7 +6,7 @@ from .db import (TICKET_SELECT, get_ticket, list_agents, list_categories,
                  query_all)
 from .domain import dashboard_stats, ticket_to_dict
 from .security import current_user
-from .tickets_views import filter_tickets, insert_ticket
+from .tickets_views import add_reply, filter_tickets, insert_ticket, update_ticket
 
 bp = Blueprint("api", __name__, url_prefix="/api")
 
@@ -88,4 +88,33 @@ def api_ticket_detail(ticket_id):
             " WHERE ticket_id = ? ORDER BY created_at DESC, id DESC", (ticket_id,))
     ]
     return jsonify(result)
-# MORE_API
+@bp.route("/tickets/<int:ticket_id>", methods=["PATCH"])
+@api_login_required
+def api_update_ticket(ticket_id):
+    ticket = get_ticket(ticket_id)
+    if ticket is None:
+        return jsonify({"error": "Ticket not found."}), 404
+    data = dict(ticket)
+    data.update(request.get_json(silent=True) or {})
+    # sqlite Row keys include joined names; keep only editable fields.
+    editable = ("title", "description", "requester_name", "requester_email",
+                "category_id", "assignee_id", "priority", "status")
+    data = {k: data.get(k) for k in editable}
+    errors = update_ticket(ticket, data, current_user()["display_name"])
+    if errors:
+        return jsonify({"errors": errors}), 400
+    return jsonify(ticket_to_dict(get_ticket(ticket_id)))
+
+
+@bp.route("/tickets/<int:ticket_id>/replies", methods=["POST"])
+@api_login_required
+def api_add_reply(ticket_id):
+    if get_ticket(ticket_id) is None:
+        return jsonify({"error": "Ticket not found."}), 404
+    data = request.get_json(silent=True) or {}
+    error = add_reply(ticket_id, current_user(), data.get("body"),
+                      bool(data.get("is_internal")))
+    if error:
+        return jsonify({"errors": [error]}), 400
+    return jsonify({"ok": True}), 201
+
