@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}#{{ ticket.id }} {{ ticket.title }} · TicketDesk{% endblock %}
+{% block content %}
+<p><a href="/tickets">&larr; All tickets</a></p>
+<section class="card">
+  <h1>#{{ ticket.id }} {{ ticket.title }}</h1>
+  <p>
+    <span class="badge {{ ticket.status }}">{{ status_labels[ticket.status] }}</span>
+    <span class="badge {{ ticket.priority }}">{{ ticket.priority }}</span>
+    <span class="badge">{{ ticket.category_name }}</span>
+  </p>
+  <p>{{ ticket.description }}</p>
+  <table>
+    <tr><th>Requester</th><td>{{ ticket.requester_name }} &lt;{{ ticket.requester_email }}&gt;</td></tr>
+    <tr><th>Assignee</th><td>{{ ticket.assignee_name or "Unassigned" }}</td></tr>
+    <tr><th>Created (UTC)</th><td>{{ ticket.created_at }}</td></tr>
+    <tr><th>Updated (UTC)</th><td>{{ ticket.updated_at }}</td></tr>
+    <tr><th>SLA due (UTC)</th><td>{{ ticket.sla_due_at }}</td></tr>
+    {% if ticket.resolved_at %}<tr><th>Resolved (UTC)</th><td>{{ ticket.resolved_at }}</td></tr>{% endif %}
+  </table>
+  <p><a class="btn secondary" href="/tickets/{{ ticket.id }}/edit">Edit ticket</a></p>
+</section>
+
+<section class="card">
+  <h2>Replies</h2>
+  {% if replies %}
+    {% for r in replies %}
+    <div class="reply {% if r.is_internal %}internal{% endif %}">
+      <p class="small muted">{{ r.author_name }} · {{ r.created_at }}
+        {% if r.is_internal %}· <strong>Internal note</strong>{% else %}· Public reply{% endif %}</p>
+      <p>{{ r.body }}</p>
+    </div>
+    {% endfor %}
+  {% else %}<p class="muted">No replies yet.</p>{% endif %}
+  <!-- REPLY_FORM -->
+</section>
+<!-- ASSIGN_AND_HISTORY -->
+{% endblock %}

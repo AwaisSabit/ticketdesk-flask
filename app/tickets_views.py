@@ -123,4 +123,22 @@ def new_ticket():
         statuses=STATUSES,
         status_labels=STATUS_LABELS,
     )
+@bp.route("/tickets/<int:ticket_id>")
+@login_required
+def ticket_detail(ticket_id):
+    ticket = get_ticket(ticket_id)
+    if ticket is None:
+        abort(404)
+    replies = query_all(
+        "SELECT * FROM replies WHERE ticket_id = ? ORDER BY created_at, id",
+        (ticket_id,),
+    )
+    return render_template(
+        "ticket_detail.html",
+        ticket=ticket,
+        replies=replies,
+        agents=list_agents(),
+        status_labels=STATUS_LABELS,
+        overdue=is_overdue(ticket),
+    )
 # MORE_ROUTES
