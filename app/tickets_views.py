@@ -1,5 +1,8 @@
-from flask import (Blueprint, abort, flash, redirect, render_template, request,
-                   url_for)
+import csv
+import io
+
+from flask import (Blueprint, Response, abort, flash, redirect, render_template,
+                   request, url_for)
 
 from .db import (TICKET_SELECT, execute, get_ticket, list_agents,
                  list_categories, log_activity, query_all, to_iso, utcnow)
@@ -270,4 +273,27 @@ def assign(ticket_id):
                  f"Assigned to {label}.")
     flash(f"Ticket assigned to {label}.")
     return redirect(url_for("tickets.ticket_detail", ticket_id=ticket_id))
-# MORE_ROUTES
+@bp.route("/tickets/export.csv")
+@login_required
+def export_csv():
+    tickets = filter_tickets(request.args)
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow([
+        "id", "title", "requester_name", "requester_email", "category",
+        "assignee", "priority", "status", "is_overdue", "created_at",
+        "sla_due_at", "resolved_at",
+    ])
+    for t in tickets:
+        writer.writerow([
+            t["id"], t["title"], t["requester_name"], t["requester_email"],
+            t["category_name"], t["assignee_name"] or "", t["priority"],
+            t["status"], "yes" if is_overdue(t) else "no", t["created_at"],
+            t["sla_due_at"], t["resolved_at"] or "",
+        ])
+    return Response(
+        output.getvalue(),
+        mimetype="text/csv",
+        headers={"Content-Disposition": "attachment; filename=tickets.csv"},
+    )
+
