@@ -173,4 +173,71 @@ def reply(ticket_id):
     else:
         flash("Reply added.")
     return redirect(url_for("tickets.ticket_detail", ticket_id=ticket_id))
+def update_ticket(ticket, data, actor_name):
+    """Validate and apply an edit; return a list of errors."""
+    categories = list_categories()
+    agents = list_agents()
+    errors = validate_ticket(
+        data, {c["id"] for c in categories}, {a["id"] for a in agents}
+    )
+    if errors:
+        return errors
+    now = utcnow()
+    priority = data.get("priority") or ticket["priority"]
+    status = data.get("status") or ticket["status"]
+    assignee = data.get("assignee_id")
+    assignee_id = int(assignee) if assignee not in (None, "", "unassigned") else None
+    if status in ("resolved", "closed"):
+        resolved_at = ticket["resolved_at"] or to_iso(now)
+    else:
+        resolved_at = None
+    execute(
+        "UPDATE tickets SET title = ?, description = ?, requester_name = ?,"
+        " requester_email = ?, category_id = ?, assignee_id = ?, priority = ?,"
+        " status = ?, updated_at = ?, sla_due_at = ?, resolved_at = ? WHERE id = ?",
+        (
+            data["title"].strip(), data["description"].strip(),
+            data["requester_name"].strip(), data["requester_email"].strip(),
+            int(data["category_id"]), assignee_id, priority, status,
+            to_iso(now), to_iso(sla_due(ticket["created_at"], priority)),
+            resolved_at, ticket["id"],
+        ),
+    )
+    changes = []
+    if status != ticket["status"]:
+        changes.append(f"status {ticket['status']} to {status}")
+    if priority != ticket["priority"]:
+        changes.append(f"priority {ticket['priority']} to {priority}")
+    if assignee_id != ticket["assignee_id"]:
+        changes.append("assignee changed")
+    log_activity(ticket["id"], actor_name, "updated",
+                 "; ".join(changes) if changes else "Ticket details edited.")
+    return []
+
+
+@bp.route("/tickets/<int:ticket_id>/edit", methods=["GET", "POST"])
+@login_required
+def edit_ticket(ticket_id):
+    ticket = get_ticket(ticket_id)
+    if ticket is None:
+        abort(404)
+    if request.method == "POST":
+        check_csrf()
+        errors = update_ticket(ticket, request.form, current_user()["display_name"])
+        if not errors:
+            flash("Ticket updated.")
+            return redirect(url_for("tickets.ticket_detail", ticket_id=ticket_id))
+        for error in errors:
+            flash(error, "error")
+        ticket = request.form
+    return render_template(
+        "ticket_form.html",
+        heading=f"Edit ticket #{ticket_id}",
+        ticket=ticket,
+        categories=list_categories(),
+        agents=list_agents(),
+        priorities=PRIORITIES,
+        statuses=STATUSES,
+        status_labels=STATUS_LABELS,
+    )
 # MORE_ROUTES
