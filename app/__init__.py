@@ -39,5 +39,15 @@ def create_app(config=None):
 
         return {"csrf_token": csrf_token}
 
+    from .db import close_db, init_db
+
+    app.teardown_appcontext(close_db)
+    with app.app_context():
+        init_db()
+        if app.config.get("SEED_DEMO"):
+            from .seed import seed_demo_data
+
+            seed_demo_data()
+
     # BLUEPRINTS
     return app
