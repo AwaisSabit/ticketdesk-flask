@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }} · TicketDesk{% endblock %}
+{% block content %}
+<h1>{{ heading }}</h1>
+<section class="card">
+  <table>
+    <tr><th>Name</th><th>Detail</th><th>Active tickets</th><th>All tickets</th></tr>
+    {% for r in rows %}
+    <tr>
+      <td>{% if kind == 'category' %}<a href="/tickets?category_id={{ r.id }}">{{ r.name }}</a>
+          {% else %}{{ r.name }}{% endif %}</td>
+      <td class="muted">{% if kind == 'category' %}{{ r.description }}
+          {% else %}{{ r.username }} · {{ r.role }}{% endif %}</td>
+      <td>{{ r.active or 0 }}</td>
+      <td>{{ r.total }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% if kind == 'agent' %}
+  <p class="muted">{{ unassigned }} active ticket(s) are unassigned.
+     <a href="/tickets?assignee_id=unassigned">View them</a></p>
+  {% endif %}
+</section>
+{% endblock %}
