@@ -32,7 +32,17 @@
     </div>
     {% endfor %}
   {% else %}<p class="muted">No replies yet.</p>{% endif %}
-  <!-- REPLY_FORM -->
+  <form method="post" action="/tickets/{{ ticket.id }}/reply">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+    <label for="body">Add a reply</label>
+    <textarea id="body" name="body" rows="4" required
+      placeholder="Write a reply to the requester, or an internal note for the team"></textarea>
+    <label style="font-weight:400">
+      <input type="checkbox" name="is_internal" value="1" style="width:auto">
+      Internal note (not shown to the requester)
+    </label>
+    <p><button class="btn" type="submit">Add reply</button></p>
+  </form>
 </section>
 <!-- ASSIGN_AND_HISTORY -->
 {% endblock %}

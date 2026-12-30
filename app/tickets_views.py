@@ -141,4 +141,36 @@ def ticket_detail(ticket_id):
         status_labels=STATUS_LABELS,
         overdue=is_overdue(ticket),
     )
+def add_reply(ticket_id, author, body, is_internal):
+    body = (body or "").strip()
+    if not body:
+        return "Reply text is required."
+    now = to_iso(utcnow())
+    execute(
+        "INSERT INTO replies (ticket_id, author_id, author_name, body,"
+        " is_internal, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+        (ticket_id, author["id"], author["display_name"], body,
+         1 if is_internal else 0, now),
+    )
+    execute("UPDATE tickets SET updated_at = ? WHERE id = ?", (now, ticket_id))
+    kind = "internal note" if is_internal else "public reply"
+    log_activity(ticket_id, author["display_name"], "reply", f"Added a {kind}.")
+    return None
+
+
+@bp.route("/tickets/<int:ticket_id>/reply", methods=["POST"])
+@login_required
+def reply(ticket_id):
+    check_csrf()
+    if get_ticket(ticket_id) is None:
+        abort(404)
+    error = add_reply(
+        ticket_id, current_user(), request.form.get("body"),
+        request.form.get("is_internal") == "1",
+    )
+    if error:
+        flash(error, "error")
+    else:
+        flash("Reply added.")
+    return redirect(url_for("tickets.ticket_detail", ticket_id=ticket_id))
 # MORE_ROUTES
