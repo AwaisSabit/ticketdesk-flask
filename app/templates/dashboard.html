@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · TicketDesk{% endblock %}
+{% block content %}
+<h1>Support dashboard</h1>
+<p class="muted">All counts below cover the same set of tickets. Overdue and
+unassigned count active tickets only; resolved and closed tickets are never
+counted as overdue.</p>
+
+<section class="stats">
+  <div class="stat"><div class="num">{{ stats.total }}</div><div class="label">Total tickets</div></div>
+  <div class="stat"><div class="num">{{ stats.active }}</div><div class="label">Active (open, in progress, waiting)</div></div>
+  <div class="stat"><div class="num">{{ stats.done }}</div><div class="label">Resolved or closed</div></div>
+  <div class="stat"><div class="num">{{ stats.overdue }}</div><div class="label">Overdue active tickets</div></div>
+  <div class="stat"><div class="num">{{ stats.unassigned_active }}</div><div class="label">Unassigned active tickets</div></div>
+</section>
+
+<section class="card">
+  <h2>Tickets by status</h2>
+  <table>
+    <tr><th>Status</th><th>Count</th></tr>
+    {% for status, count in stats.by_status.items() %}
+    <tr><td><span class="badge {{ status }}">{{ status_labels[status] }}</span></td><td>{{ count }}</td></tr>
+    {% endfor %}
+  </table>
+  <h2>Active tickets by priority</h2>
+  <table>
+    <tr><th>Priority</th><th>Active count</th></tr>
+    {% for priority, count in stats.by_priority_active.items() %}
+    <tr><td><span class="badge {{ priority }}">{{ priority }}</span></td><td>{{ count }}</td></tr>
+    {% endfor %}
+  </table>
+</section>
+
+<section class="card">
+  <h2>Overdue now</h2>
+  {% if overdue %}
+  <table>
+    <tr><th>Ticket</th><th>Priority</th><th>Assignee</th><th>SLA due (UTC)</th></tr>
+    {% for t in overdue %}
+    <tr>
+      <td><a href="/tickets/{{ t.id }}">#{{ t.id }} {{ t.title }}</a></td>
+      <td><span class="badge {{ t.priority }}">{{ t.priority }}</span></td>
+      <td>{{ t.assignee_name or "Unassigned" }}</td>
+      <td>{{ t.sla_due_at }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">Nothing is overdue. Nice work.</p>{% endif %}
+</section>
+
+<section class="card">
+  <h2>Most recent tickets</h2>
+  <table>
+    <tr><th>Ticket</th><th>Status</th><th>Category</th><th>Created (UTC)</th></tr>
+    {% for t in recent %}
+    <tr>
+      <td><a href="/tickets/{{ t.id }}">#{{ t.id }} {{ t.title }}</a></td>
+      <td><span class="badge {{ t.status }}">{{ status_labels[t.status] }}</span></td>
+      <td>{{ t.category_name }}</td>
+      <td>{{ t.created_at }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  <p><a class="btn" href="/tickets/new">Create a ticket</a>
+     <a class="btn secondary" href="/tickets">View all tickets</a></p>
+</section>
+{% endblock %}

@@ -52,5 +52,8 @@ def create_app(config=None):
     from .auth_views import bp as auth_bp
 
     app.register_blueprint(auth_bp)
+    from .dashboard_views import bp as dashboard_bp
+
+    app.register_blueprint(dashboard_bp)
     # BLUEPRINTS
     return app
