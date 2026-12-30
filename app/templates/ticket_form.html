@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }} · TicketDesk{% endblock %}
+{% block content %}
+<section class="card" style="max-width:820px">
+  <h1>{{ heading }}</h1>
+  <form method="post">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+    <label for="title">Title</label>
+    <input id="title" name="title" value="{{ ticket.title or '' }}" maxlength="160" required>
+    <label for="description">Description</label>
+    <textarea id="description" name="description" rows="5" required>{{ ticket.description or '' }}</textarea>
+    <div class="grid">
+      <div><label for="requester_name">Requester name</label>
+        <input id="requester_name" name="requester_name" value="{{ ticket.requester_name or '' }}" required></div>
+      <div><label for="requester_email">Requester email</label>
+        <input id="requester_email" name="requester_email" type="email" value="{{ ticket.requester_email or '' }}" required></div>
+      <div><label for="category_id">Category</label>
+        <select id="category_id" name="category_id" required>
+          <option value="">Choose a category</option>
+          {% for c in categories %}
+          <option value="{{ c.id }}" {% if ticket.category_id|string == c.id|string %}selected{% endif %}>{{ c.name }}</option>
+          {% endfor %}
+        </select></div>
+      <div><label for="assignee_id">Assignee</label>
+        <select id="assignee_id" name="assignee_id">
+          <option value="">Unassigned</option>
+          {% for a in agents %}
+          <option value="{{ a.id }}" {% if ticket.assignee_id|string == a.id|string %}selected{% endif %}>{{ a.display_name }}</option>
+          {% endfor %}
+        </select></div>
+      <div><label for="priority">Priority</label>
+        <select id="priority" name="priority">
+          {% for p in priorities %}
+          <option value="{{ p }}" {% if (ticket.priority or 'medium') == p %}selected{% endif %}>{{ p }}</option>
+          {% endfor %}
+        </select></div>
+      <div><label for="status">Status</label>
+        <select id="status" name="status">
+          {% for s in statuses %}
+          <option value="{{ s }}" {% if (ticket.status or 'open') == s %}selected{% endif %}>{{ status_labels[s] }}</option>
+          {% endfor %}
+        </select></div>
+    </div>
+    <p class="muted small">SLA due time is set from the priority: urgent 4 hours,
+    high 24 hours, medium 72 hours, low 168 hours from creation.</p>
+    <p><button class="btn" type="submit">Save ticket</button>
+       <a class="btn secondary" href="/tickets">Cancel</a></p>
+  </form>
+</section>
+{% endblock %}

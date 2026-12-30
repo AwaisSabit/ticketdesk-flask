@@ -1,8 +1,11 @@
-from flask import Blueprint, render_template, request
+from flask import (Blueprint, abort, flash, redirect, render_template, request,
+                   url_for)
 
-from .db import TICKET_SELECT, list_agents, list_categories, query_all
-from .domain import PRIORITIES, STATUSES, STATUS_LABELS, is_overdue
-from .security import login_required
+from .db import (TICKET_SELECT, execute, get_ticket, list_agents,
+                 list_categories, log_activity, query_all, to_iso, utcnow)
+from .domain import (PRIORITIES, STATUSES, STATUS_LABELS, is_overdue, sla_due,
+                     validate_ticket)
+from .security import check_csrf, current_user, login_required
 
 bp = Blueprint("tickets", __name__)
 
@@ -63,5 +66,61 @@ def list_tickets():
         status_labels=STATUS_LABELS,
         filters=request.args,
         is_overdue=is_overdue,
+    )
+def insert_ticket(data, actor_name):
+    """Validate and insert a ticket; return (ticket_id, errors)."""
+    categories = list_categories()
+    agents = list_agents()
+    errors = validate_ticket(
+        data, {c["id"] for c in categories}, {a["id"] for a in agents}
+    )
+    if errors:
+        return None, errors
+    now = utcnow()
+    priority = data.get("priority") or "medium"
+    status = data.get("status") or "open"
+    assignee = data.get("assignee_id")
+    assignee_id = int(assignee) if assignee not in (None, "", "unassigned") else None
+    resolved_at = to_iso(now) if status in ("resolved", "closed") else None
+    cur = execute(
+        "INSERT INTO tickets (title, description, requester_name, requester_email,"
+        " category_id, assignee_id, priority, status, created_at, updated_at,"
+        " sla_due_at, resolved_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            data["title"].strip(), data["description"].strip(),
+            data["requester_name"].strip(), data["requester_email"].strip(),
+            int(data["category_id"]), assignee_id, priority, status,
+            to_iso(now), to_iso(now), to_iso(sla_due(now, priority)), resolved_at,
+        ),
+    )
+    log_activity(cur.lastrowid, actor_name, "created", "Ticket created.")
+    if assignee_id:
+        name = next(a["display_name"] for a in agents if a["id"] == assignee_id)
+        log_activity(cur.lastrowid, actor_name, "assigned", f"Assigned to {name}.")
+    return cur.lastrowid, []
+
+
+@bp.route("/tickets/new", methods=["GET", "POST"])
+@login_required
+def new_ticket():
+    errors = []
+    if request.method == "POST":
+        check_csrf()
+        user = current_user()
+        ticket_id, errors = insert_ticket(request.form, user["display_name"])
+        if ticket_id:
+            flash("Ticket created.")
+            return redirect(url_for("tickets.ticket_detail", ticket_id=ticket_id))
+        for error in errors:
+            flash(error, "error")
+    return render_template(
+        "ticket_form.html",
+        heading="Create a ticket",
+        ticket=request.form if request.method == "POST" else {},
+        categories=list_categories(),
+        agents=list_agents(),
+        priorities=PRIORITIES,
+        statuses=STATUSES,
+        status_labels=STATUS_LABELS,
     )
 # MORE_ROUTES
