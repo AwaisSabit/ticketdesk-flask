@@ -8,6 +8,7 @@
     <span class="badge {{ ticket.status }}">{{ status_labels[ticket.status] }}</span>
     <span class="badge {{ ticket.priority }}">{{ ticket.priority }}</span>
     <span class="badge">{{ ticket.category_name }}</span>
+    {% if overdue %}<span class="badge overdue">Overdue</span>{% endif %}
   </p>
   <p>{{ ticket.description }}</p>
   <table>

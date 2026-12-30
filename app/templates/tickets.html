@@ -29,6 +29,9 @@
         <option value="due" {% if filters.get('sort')=='due' %}selected{% endif %}>SLA due soonest</option>
         <option value="updated" {% if filters.get('sort')=='updated' %}selected{% endif %}>Recently updated</option>
       </select></div>
+    <div><label style="font-weight:400">
+      <input type="checkbox" name="overdue" value="1" style="width:auto"
+        {% if filters.get('overdue')=='1' %}checked{% endif %}> Overdue only</label></div>
     <div><button class="btn" type="submit">Filter</button>
          <a class="btn secondary" href="/tickets">Clear</a></div>
   </form>
@@ -48,7 +51,8 @@
       <td><span class="badge {{ t.priority }}">{{ t.priority }}</span></td>
       <td><span class="badge {{ t.status }}">{{ status_labels[t.status] }}</span></td>
       <td>{{ t.assignee_name or "Unassigned" }}</td>
-      <td>{{ t.sla_due_at }}</td>
+      <td>{{ t.sla_due_at }}
+        {% if is_overdue(t) %}<span class="badge overdue">Overdue</span>{% endif %}</td>
     </tr>
     {% endfor %}
   </table></div>
