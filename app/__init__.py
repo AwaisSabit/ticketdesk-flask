@@ -61,5 +61,8 @@ def create_app(config=None):
     from .overview_views import bp as overview_bp
 
     app.register_blueprint(overview_bp)
+    from .api import bp as api_bp
+
+    app.register_blueprint(api_bp)
     # BLUEPRINTS
     return app
