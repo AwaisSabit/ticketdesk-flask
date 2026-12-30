@@ -44,5 +44,19 @@
     <p><button class="btn" type="submit">Add reply</button></p>
   </form>
 </section>
-<!-- ASSIGN_AND_HISTORY -->
+<section class="card">
+  <h2>Assign this ticket</h2>
+  <form method="post" action="/tickets/{{ ticket.id }}/assign">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+    <label for="assignee_id">Assignee</label>
+    <select id="assignee_id" name="assignee_id">
+      <option value="">Unassigned</option>
+      {% for a in agents %}
+      <option value="{{ a.id }}" {% if ticket.assignee_id == a.id %}selected{% endif %}>{{ a.display_name }}</option>
+      {% endfor %}
+    </select>
+    <p><button class="btn" type="submit">Save assignment</button></p>
+  </form>
+</section>
+<!-- HISTORY -->
 {% endblock %}

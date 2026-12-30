@@ -240,4 +240,29 @@ def edit_ticket(ticket_id):
         statuses=STATUSES,
         status_labels=STATUS_LABELS,
     )
+@bp.route("/tickets/<int:ticket_id>/assign", methods=["POST"])
+@login_required
+def assign(ticket_id):
+    check_csrf()
+    ticket = get_ticket(ticket_id)
+    if ticket is None:
+        abort(404)
+    raw = request.form.get("assignee_id") or ""
+    agents = {a["id"]: a for a in list_agents()}
+    if raw == "":
+        assignee_id, label = None, "Unassigned"
+    elif raw.isdigit() and int(raw) in agents:
+        assignee_id = int(raw)
+        label = agents[assignee_id]["display_name"]
+    else:
+        flash("Please choose a valid assignee.", "error")
+        return redirect(url_for("tickets.ticket_detail", ticket_id=ticket_id))
+    execute(
+        "UPDATE tickets SET assignee_id = ?, updated_at = ? WHERE id = ?",
+        (assignee_id, to_iso(utcnow()), ticket_id),
+    )
+    log_activity(ticket_id, current_user()["display_name"], "assigned",
+                 f"Assigned to {label}.")
+    flash(f"Ticket assigned to {label}.")
+    return redirect(url_for("tickets.ticket_detail", ticket_id=ticket_id))
 # MORE_ROUTES
