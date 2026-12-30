@@ -49,5 +49,8 @@ def create_app(config=None):
 
             seed_demo_data()
 
+    from .auth_views import bp as auth_bp
+
+    app.register_blueprint(auth_bp)
     # BLUEPRINTS
     return app
